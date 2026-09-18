@@ -1,0 +1,89 @@
+
+subprojects {
+    afterEvaluate { proj ->
+        try {
+            if (proj.hasProperty('android')) {
+                def androidExt = proj.extensions.findByName('android')
+                // only proceed for library/application modules that don't have a namespace set
+                def hasNamespaceProp = false
+                try {
+                    // Some AGP versions will expose namespace property, check safely
+                    hasNamespaceProp = androidExt.hasProperty('namespace') && androidExt.namespace != null
+                } catch (err) {
+                    hasNamespaceProp = false
+                }
+                if (!hasNamespaceProp) {
+                    def manifestFile = file("${proj.projectDir}/src/main/AndroidManifest.xml")
+                    if (manifestFile.exists()) {
+                        def matcher = (manifestFile.text =~ /package\s*=\s*"(.*?)"/)
+                        if (matcher && matcher[0].size() > 1) {
+                            def pkg = matcher[0][1]
+                            // set the namespace property if possible
+                            try {
+                                androidExt.namespace = pkg
+                                println("Auto-set namespace for ${proj.name} => ${pkg}")
+                            } catch (e) {
+                                // some AGP versions may not allow direct assignment; ignore silently
+                                println("Could not set namespace for ${proj.name}: ${e}")
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            // ignore any plugin-specific issues, don't break the buildscript
+            println("namespace helper: ignored error for ${proj.name}: ${e}")
+        }
+    }
+}
+// --- End: auto-fill namespace for dependency modules (workaround) ---
+
+buildscript {
+    ext.kotlin_version = '2.1.0'
+    repositories {
+        google()
+        jcenter()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.6.0'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
+//allprojects {
+//    repositories {
+//        google()
+//        jcenter()
+//        mavenCentral()
+//    }
+//}
+//rootProject.buildDir = '../build'
+//subprojects {
+//    project.buildDir = "${rootProject.buildDir}/${project.name}"
+//}
+//subprojects {
+//    project.evaluationDependsOn(':app')
+//}
+//
+//tasks.register("clean", Delete) {
+//    delete rootProject.buildDir
+//}

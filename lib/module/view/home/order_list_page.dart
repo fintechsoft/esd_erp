@@ -710,6 +710,7 @@ class _OrderCard extends StatelessWidget {
 
   // ── Action buttons row ────────────────────────────────────────────────────
   Widget _buildActionRow(BuildContext context) {
+    final deliveryDone = order.deliveryDispatch[0].isDelivered;
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
       child: Wrap(
@@ -738,7 +739,7 @@ class _OrderCard extends StatelessWidget {
             onTap: () => openPdf(order.orderPdfLink, label: 'order PDF'),
           ),
           _ActionBtn(
-            icon: Icons.local_shipping_outlined,
+            icon: Icons.file_present,
             label: 'Delivery Slip',
             color: order.deliverySlipLink != null
                 ? const Color(0xFF534AB7)
@@ -775,6 +776,13 @@ class _OrderCard extends StatelessWidget {
                 company: order.company,
               )),
             ),
+          _ActionBtn(
+            icon: Icons.local_shipping_outlined,
+            label: 'Update Delivery',
+            color: deliveryDone? const Color(0xFF0CC904): Colors.grey.shade400,
+            bg: deliveryDone? const Color(0x95B4F173) : Colors.grey.shade100,
+            onTap: () => openPdf(order.deliverySlipLink, label: 'delivery slip'),
+          ),
         ],
       ),
     );

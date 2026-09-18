@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:esderp/constants/api_path.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:path/path.dart' as path;
+import 'dart:io';
 
 class OrderService {
   OrderService._();
@@ -36,5 +39,120 @@ class OrderService {
       'code': response.statusCode,
       'data': json.decode(response.body),
     };
+  }
+  // ============================================================
+// UPDATE DELIVERY
+// ============================================================
+
+  Future<Map<String, dynamic>> updateDelivery({
+    required String token,
+    required int orderId,
+    required String deliveryDate,
+    required File deliveryPhoto,
+  }) async {
+    try {
+      final String url =
+          '$baseUrl$updateDeliveryPath/$orderId/update-delivery';
+
+      final uri = Uri.parse(url);
+
+      final request = http.MultipartRequest(
+        'POST',
+        uri,
+      );
+
+      // --------------------------------------------------------
+      // Authorization
+      // --------------------------------------------------------
+
+      request.headers['Authorization'] =
+      'Bearer $token';
+
+      // --------------------------------------------------------
+      // Delivery date
+      // --------------------------------------------------------
+
+      request.fields['delivery_date'] =
+          deliveryDate;
+
+      // --------------------------------------------------------
+      // Delivery photo
+      // --------------------------------------------------------
+
+      String extension = path
+          .extension(deliveryPhoto.path)
+          .replaceFirst('.', '')
+          .toLowerCase();
+
+      if (extension == 'jpg') {
+        extension = 'jpeg';
+      }
+
+      if (!['jpeg', 'png', 'webp'].contains(extension)) {
+        extension = 'jpeg';
+      }
+
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'delivery_photo',
+          deliveryPhoto.path,
+          contentType: MediaType(
+            'image',
+            extension,
+          ),
+        ),
+      );
+
+      // --------------------------------------------------------
+      // Send request
+      // --------------------------------------------------------
+
+      final streamedResponse =
+      await request.send();
+
+      final response =
+      await http.Response.fromStream(
+        streamedResponse,
+      );
+
+      print(
+        'Update Delivery Status: ${response.statusCode}',
+      );
+
+      print(
+        'Update Delivery Response: ${response.body}',
+      );
+
+      dynamic decoded;
+
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (_) {
+        return {
+          'code': response.statusCode,
+          'data': {
+            'message':
+            'Invalid response from server.',
+          },
+        };
+      }
+
+      return {
+        'code': response.statusCode,
+        'data': decoded,
+      };
+    } catch (e) {
+      print(
+        'Update Delivery Error: $e',
+      );
+
+      return {
+        'code': 500,
+        'data': {
+          'message':
+          'Unable to connect to server.',
+        },
+      };
+    }
   }
 }

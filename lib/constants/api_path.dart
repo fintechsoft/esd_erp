@@ -8,4 +8,6 @@ const logoutPath= "/auth/logout";
 const mePath= "/auth/me";
 const refreshPath= "/auth/refresh";
 const orderlist= "/orders";
+// Delivery
+const updateDeliveryPath = "/orders";
 

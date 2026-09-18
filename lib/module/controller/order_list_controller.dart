@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'dart:io';
 import 'package:get_storage/get_storage.dart';
 import '../model/order_model.dart';
 import '../../utils/services/api/order_service.dart';
@@ -8,7 +9,8 @@ class OrderController extends GetxController {
   var isLoadingMore = false.obs;
   var orders = <OrderModel>[].obs;
   var errorMsg = ''.obs;
-
+  var isUpdatingDelivery = false.obs;
+  var deliveryErrorMsg = ''.obs;
   // Pagination
   var currentPage = 1.obs;
   var totalPages = 1.obs;
@@ -85,5 +87,71 @@ class OrderController extends GetxController {
     startDate.value = '';
     endDate.value = '';
     fetchOrders(reset: true);
+  }
+
+  // ============================================================
+// UPDATE DELIVERY
+// ============================================================
+
+  Future<bool> updateDelivery({
+    required int orderId,
+    required String deliveryDate,
+    required File deliveryPhoto,
+  }) async {
+    try {
+      isUpdatingDelivery(true);
+      deliveryErrorMsg('');
+
+      final result =
+      await OrderService.instance.updateDelivery(
+        token: _token,
+        orderId: orderId,
+        deliveryDate: deliveryDate,
+        deliveryPhoto: deliveryPhoto,
+      );
+
+      print(
+        'Update Delivery Result: $result',
+      );
+
+      if (result['code'] == 200) {
+
+        // Refresh the order list from server.
+        //
+        // This makes sure delivery_status,
+        // delivery_photo and delivery information
+        // are coming from the backend.
+
+        await fetchOrders(
+          reset: true,
+        );
+
+        return true;
+      }
+
+      final data = result['data'];
+
+      if (data is Map) {
+        deliveryErrorMsg.value =
+            data['message']?.toString() ??
+                'Failed to update delivery.';
+      } else {
+        deliveryErrorMsg.value =
+        'Failed to update delivery.';
+      }
+
+      return false;
+    } catch (e) {
+      print(
+        'Controller updateDelivery Error: $e',
+      );
+
+      deliveryErrorMsg.value =
+      'Something went wrong while updating delivery.';
+
+      return false;
+    } finally {
+      isUpdatingDelivery(false);
+    }
   }
 }

@@ -1,5 +1,5 @@
 name: esderp
-description: A new Flutter project.
+description: Internal ERP app for ESD employees to manage orders, customers, products and inventory.
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
@@ -34,6 +34,9 @@ dependencies:
   uuid: ^4.4.2
   gal: ^2.3.2
   mobile_scanner: ^5.2.3
+  image_picker: ^1.2.1
+  http_parser: ^4.1.2
+  path: ^1.9.0
 
 dev_dependencies:
   flutter_test:
